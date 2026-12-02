@@ -40,6 +40,8 @@ final class AnnotatingPDFView: PDFView, NSTextViewDelegate {
     private var editorTopLeft: NSPoint = .zero
     private var editorTool: ToolSpec?
     private var editorReplacing: PDFAnnotation?
+    /// Keyboard language active before the note editor opened, restored when it closes.
+    private var editorLanguageBefore: String?
 
     // Selection of an existing annotation (pointer mode)
     private let outline = OutlineOverlay()
@@ -457,6 +459,7 @@ final class AnnotatingPDFView: PDFView, NSTextViewDelegate {
         if let r = replacing { r.shouldDisplay = false }
         addSubview(tv)
         repositionEditor()
+        editorLanguageBefore = TextInputLanguage.begin(toolID: t.id)
         window?.makeFirstResponder(tv)
         tv.selectAll(nil)
     }
@@ -496,6 +499,7 @@ final class AnnotatingPDFView: PDFView, NSTextViewDelegate {
         let text = tv.string.trimmingCharacters(in: .whitespacesAndNewlines)
         let old = editorReplacing
         editor = nil; editorPage = nil; editorReplacing = nil; editorTool = nil
+        TextInputLanguage.end(toolID: t.id, restore: editorLanguageBefore); editorLanguageBefore = nil
         tv.removeFromSuperview()
         old?.shouldDisplay = true
         window?.makeFirstResponder(self)
@@ -537,10 +541,14 @@ final class AnnotatingPDFView: PDFView, NSTextViewDelegate {
                 return
             }
             if (event.keyCode == 51 || event.keyCode == 117), selectedAnnotation != nil { deleteSelectedAnnotation(); return }
-            if let t = annotationDelegate?.allTools().first(where: { $0.key?.lowercased() == chars.lowercased() }) {
-                annotationDelegate?.toolShortcutPressed(t); return
+            // The typed character first (Latin layouts, custom keys); then the same physical key on the ASCII
+            // layout, so Q/W/E/V also work while typing Greek or Russian.
+            for c in [chars.lowercased(), KeyLayout.asciiCharacter(for: event.keyCode)].compactMap({ $0 }) {
+                if let t = annotationDelegate?.allTools().first(where: { $0.key?.lowercased() == c }) {
+                    annotationDelegate?.toolShortcutPressed(t); return
+                }
+                if c == "v" { annotationDelegate?.toolShortcutPressed(.pointer); return }
             }
-            if chars == "v" { annotationDelegate?.toolShortcutPressed(.pointer); return }
         }
         super.keyDown(with: event)
     }

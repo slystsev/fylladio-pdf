@@ -10,7 +10,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
     private let openFilesKey = "Fylladio.openFiles"
 
     func applicationWillFinishLaunching(_ notification: Notification) {
+        // Tooltips (tool names and keys) appear almost at once instead of after about a second.
+        UserDefaults.standard.register(defaults: ["NSInitialToolTipDelay": 50])
         NSApp.mainMenu = buildMenu()
+    }
+
+    /// The standard About panel, with the build time and commit after the build number.
+    @objc func showAbout(_ sender: Any?) {
+        let info = Bundle.main.infoDictionary ?? [:]
+        var version = info["CFBundleVersion"] as? String ?? ""
+        if let built = info["FylladioBuildTime"] as? String {
+            version += ", built \(built)" + ((info["FylladioCommit"] as? String).map { ", \($0)" } ?? "")
+        }
+        NSApp.orderFrontStandardAboutPanel(options: [.version: version])
     }
 
     var controllersForTest: [DocumentWindowController] { controllers }
@@ -176,7 +188,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
         }
 
         submenu("Fylladio") { m in
-            add(m, "About Fylladio", #selector(NSApplication.orderFrontStandardAboutPanel(_:)))
+            add(m, "About Fylladio", #selector(AppDelegate.showAbout(_:)))
             m.addItem(.separator())
             add(m, "Settings…", #selector(showSettings(_:)), ",")
             add(m, "Reveal Tools File", #selector(revealToolsFile(_:)))

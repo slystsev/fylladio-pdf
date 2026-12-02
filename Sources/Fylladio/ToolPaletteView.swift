@@ -34,7 +34,7 @@ final class ToolPaletteView: NSStackView {
             b.bezelStyle = .texturedRounded
             b.isBordered = true
             b.imagePosition = .imageOnly
-            b.toolTip = t.key.map { "\(t.name)  (\($0))" } ?? "\(t.name)  (Esc / V)"
+            b.toolTip = t.key.map { "\(t.name)  (\($0.uppercased()))" } ?? "\(t.name)  (Esc / V)"
             b.widthAnchor.constraint(equalToConstant: 28).isActive = true
             b.tag = buttons.count
             buttons.append((t, b))

@@ -3,8 +3,8 @@ import AppKit
 public enum ToolKind: String, Codable, CaseIterable {
     case select, marker, underline, squiggly, pen, text
 
-    /// Kinds the user can configure, in palette order.
-    public static let configurable: [ToolKind] = [.marker, .underline, .squiggly, .pen, .text]
+    /// Kinds the user can configure, in palette order (text before pens, so default keys read 1…0, Q, W, E).
+    public static let configurable: [ToolKind] = [.marker, .underline, .squiggly, .text, .pen]
 
     public var groupName: String {
         switch self {

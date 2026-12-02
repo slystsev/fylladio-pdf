@@ -402,6 +402,9 @@ if let hp = ProcessInfo.processInfo.environment["FYLLADIO_HEAVY"].flatMap(Int.in
     check(PDFDocument(url: hw)!.page(at: 5)!.annotations.count == 1, "heavy save persisted")
 }
 
+let paletteKeys = ToolConfig.normalized(ToolConfig.defaults).compactMap { $0.key }.joined()
+check(paletteKeys == "1234567890qwe", "toolbar keys run 1…0, Q, W, E (got \(paletteKeys))")
+
 print(failures == 0 ? "ALL PASS" : "\(failures) FAILURES")
 print("Output: \(outDir.path)")
 exit(failures == 0 ? 0 : 1)

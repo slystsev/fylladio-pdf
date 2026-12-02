@@ -81,6 +81,12 @@ final class SelfTest {
 
     func run() {
         activity = ProcessInfo.processInfo.beginActivity(options: [.userInitiated, .latencyCritical], reason: "self-test")
+        // A pretend keyboard: the test must never switch the user's real input source.
+        var fakeLanguage = "Greek"
+        TextInputLanguage.current = { fakeLanguage }
+        TextInputLanguage.select = { fakeLanguage = $0 }
+        func lang() -> String { fakeLanguage }
+        func setLang(_ l: String) { fakeLanguage = l }
         let steps: [(Double, () -> Void)] = [
             (1.0, { [self] in
                 c.window?.setFrame(NSRect(x: 40, y: 40, width: 1280, height: 1000), display: true)
@@ -128,6 +134,20 @@ final class SelfTest {
                 click(page: 0, NSPoint(x: 500, y: 100)) // commits red note, starts a new empty editor
                 view.endTextEntry(commit: false)
                 check(view.document!.page(at: 0)!.annotations.contains { $0.contents == "Red one" }, "red note committed by clicking elsewhere")
+                // Each text tool keeps its own keyboard language; leaving a note restores the previous one.
+                // Red text is still the tool (pressing 0 again would toggle it off).
+                setLang("ABC")
+                click(page: 0, NSPoint(x: 500, y: 100))
+                check(lang() == "Greek", "red text opens in the language it was last used with (\(lang()))")
+                setLang("Russian"); view.endTextEntry(commit: false)
+                check(lang() == "ABC", "leaving a note restores the keyboard language (\(lang()))")
+                key("9"); click(page: 0, NSPoint(x: 500, y: 100))
+                check(lang() == "Greek", "blue text reopens in its own language (\(lang()))")
+                view.endTextEntry(commit: false)
+                key("0"); click(page: 0, NSPoint(x: 500, y: 100))
+                check(lang() == "Russian", "red text reopens in its own language (\(lang()))")
+                view.endTextEntry(commit: false)
+                check(lang() == "ABC", "back to the language used outside notes (\(lang()))")
                 view.tool = .pointer; c.select(tool: .pointer)
                 snap("03-annotated")
                 // Either still pending, or already saved because the window lost focus (resign-key saves at once).
@@ -172,6 +192,9 @@ final class SelfTest {
                 key("7"); drag(page: 0, from: NSPoint(x: 400, y: 90), to: NSPoint(x: 540, y: 150))
                 check((last(0)?.bounds.height ?? 0) > 50, "steep curly line follows the drag")
                 // Pen: freehand stroke
+                // Greek / Russian layouts: the physical E and W keys still pick the pens.
+                key("ε", code: 14); check(view.tool.id == "pen-blue", "Greek ε on the E key selects blue pen")
+                key("ц", code: 13); check(view.tool.id == "pen-red", "Russian ц on the W key selects red pen")
                 key("q"); check(view.tool.kind == .pen, "key q selects pen")
                 var stroke: [NSPoint] = []
                 for i in 0...30 { let a = Double(i) / 30 * 2 * .pi; stroke.append(NSPoint(x: 470 + 45 * cos(a), y: 420 + 22 * sin(a))) }
@@ -374,6 +397,20 @@ final class SelfTest {
                 let col = c.bookmarkSidebar.superview!
                 check(col.frame.width >= 140 && col.frame.width <= 320 && !c.thumbnails.isHidden, "thumbnails shown in the same narrow column (\(Int(col.frame.width)) px)")
                 snap("09b-thumbnails")
+                // Print selection: pick thumbnails 1 and 3 the way clicks do (PDFKit's inner collection view).
+                func collection(_ v: NSView) -> NSCollectionView? {
+                    if let cv = v as? NSCollectionView { return cv }
+                    for s in v.subviews { if let cv = collection(s) { return cv } }
+                    return nil
+                }
+                if let cv = collection(c.thumbnails) {
+                    let paths: Set<IndexPath> = [IndexPath(item: 0, section: 0), IndexPath(item: 2, section: 0)]
+                    cv.selectionIndexPaths = paths
+                    cv.delegate?.collectionView?(cv, didSelectItemsAt: paths)
+                    let sel = c.selectedPagesDocument()
+                    log.append("INFO thumbnails selectedPages=\(c.thumbnails.selectedPages?.count ?? -1) label=\(sel?.label ?? "nil")")
+                    check(sel?.doc.pageCount == 2 && sel?.label == "pages 1, 3", "print uses the 2 selected thumbnails (\(sel?.label ?? "none"))")
+                } else { log.append("INFO thumbnail collection view not found") }
                 c.toggleSidebar(nil)
             }),
             // Big-file cadence: edits are journaled at once, saved after the interval (2 s here instead of 30).

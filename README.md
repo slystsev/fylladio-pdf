@@ -72,8 +72,11 @@ Tests: `swift run -c release FylladioCheck <outDir>` (headless) and `scripts/tes
 | 1–4 | Markers: yellow, green, pink, blue |
 | 5–6 | Underline: red, blue |
 | 7–8 | Curly underline: red, blue |
-| Q, W, E | Pens: black, red, blue (freehand) |
 | 9, 0 | Text: blue (11 pt, body size), red (7 pt, fits between lines). Click, type, Return to finish (⌥/⇧Return for a new line) |
+| Q, W, E | Pens: black, red, blue (freehand) |
+
+Letter keys work in any keyboard layout (Greek, Russian…): they follow the physical key, so no fn or layout switch is needed. Each text tool remembers the keyboard language you last typed with it
+(say, Greek for blue, Russian for red) and switches to it while you type a note, then back.
 
 - Markers: a drag starting on text marks it line by line. A drag starting elsewhere, or with **⌥** held, marks a rectangle (scans, images).
 - Underlines: a drag starting on text underlines it line by line. Elsewhere (or with ⌥) they draw from point to point; nearly horizontal lines snap flat, and ⇧ forces flat.
@@ -81,7 +84,7 @@ Tests: `swift run -c release FylladioCheck <outDir>` (headless) and `scripts/tes
 - Pressing the active tool's key again puts the pen down (back to the pointer).
 - Right-click an annotation to delete it or switch it to another colour of the same tool.
 - ⌘F search (Return / ⌘G next, ⇧Return / ⇧⌘G previous), ⌥⌘G go to page, ⌥⌘S thumbnails,
-  ⌘P print (page ranges and Save as PDF in the system dialog), ⌥⌘P print pages selected in thumbnails.
+  ⌘P print (page ranges and Save as PDF in the system dialog); with 2+ thumbnails selected (⌘/⇧-click) it prints just those (⌥⌘P does it for a single selected page too).
 - Saves automatically into the PDF. The first change to a file in each session makes a backup
   (Fylladio ▸ Show Backups Folder). Reopens files where you left off.
 - Customise tools: Fylladio ▸ Settings… (⌘,). Colour, opacity, width, font and size, name and shortcut, 1–5 tools per kind.

@@ -767,15 +767,29 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSTo
 
     // MARK: Print
 
+    /// ⌘P: with two or more thumbnails selected in the sidebar, prints just those; otherwise the whole file.
     @objc func printDocument(_ sender: Any?) {
         pdfView.endTextEntry(commit: true)
+        if let sub = selectedPagesDocument(), sub.doc.pageCount > 1 { runPrint(sub.doc, pages: sub.label); return }
         runPrint(pdfDocument)
+    }
+
+    /// The thumbnails selected in a visible sidebar, copied in page order into a new document.
+    func selectedPagesDocument() -> (doc: PDFDocument, label: String)? {
+        let pages = thumbnails.isHidden ? [] : (thumbnails.selectedPages ?? [])
+        guard !pages.isEmpty else { return nil }
+        let sub = PDFDocument()
+        let sorted = pages.sorted { pdfDocument.index(for: $0) < pdfDocument.index(for: $1) }
+        for (i, p) in sorted.enumerated() {
+            if let copy = p.copy() as? PDFPage { sub.insert(copy, at: i) }
+        }
+        let labels = sorted.map { $0.label ?? String(pdfDocument.index(for: $0) + 1) }
+        return (sub, (labels.count == 1 ? "page " : "pages ") + labels.joined(separator: ", "))
     }
 
     @objc func printSelectedPages(_ sender: Any?) {
         pdfView.endTextEntry(commit: true)
-        let pages = thumbnails.selectedPages ?? []
-        guard !thumbnails.isHidden, !pages.isEmpty else {
+        guard let sub = selectedPagesDocument() else {
             let a = NSAlert()
             a.messageText = "Select pages in the thumbnail sidebar first"
             a.informativeText = "Open the sidebar (⌥⌘S), then ⌘-click or ⇧-click thumbnails. For a simple range, use File ▸ Print and the Pages field."
@@ -783,19 +797,15 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSTo
             a.beginSheetModal(for: window!)
             return
         }
-        let sub = PDFDocument()
-        let sorted = pages.sorted { pdfDocument.index(for: $0) < pdfDocument.index(for: $1) }
-        for (i, p) in sorted.enumerated() {
-            if let copy = p.copy() as? PDFPage { sub.insert(copy, at: i) }
-        }
-        runPrint(sub)
+        runPrint(sub.doc, pages: sub.label)
     }
 
-    private func runPrint(_ doc: PDFDocument) {
+    /// `pages` names the selected pages being printed; the panel's "All" then means just those.
+    private func runPrint(_ doc: PDFDocument, pages: String? = nil) {
         let info = NSPrintInfo.shared.copy() as! NSPrintInfo
         info.jobDisposition = .spool
         guard let op = doc.printOperation(for: info, scalingMode: .pageScaleToFit, autoRotate: true) else { NSSound.beep(); return }
-        op.jobTitle = url.deletingPathExtension().lastPathComponent
+        op.jobTitle = url.deletingPathExtension().lastPathComponent + (pages.map { " (\($0))" } ?? "")
         op.showsPrintPanel = true
         op.showsProgressPanel = true
         op.printPanel.options.insert([.showsCopies, .showsPageRange, .showsPaperSize, .showsOrientation, .showsScaling, .showsPreview])
