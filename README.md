@@ -62,7 +62,7 @@ Open [demo/greek-study-book-demo.pdf](demo/greek-study-book-demo.pdf), a fiction
 
 Tests: `swift run -c release FylladioCheck <outDir>` (headless) and `scripts/test-ui.sh <outDir>`
 (drives the real window invisibly). Design decisions and plan: [docs/DESIGN.md](docs/DESIGN.md),
-[docs/PLAN.md](docs/PLAN.md).
+[docs/PLAN.md](docs/PLAN.md). What changed in each version: [CHANGELOG.md](CHANGELOG.md).
 
 ## Use
 
